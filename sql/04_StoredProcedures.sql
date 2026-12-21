@@ -367,6 +367,18 @@ CREATE OR ALTER PROCEDURE dbo.sp_Musteri_Guncelle
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.Musteriler WHERE Id = @Id AND (Id = 1 OR LOWER(Eposta) = N'dinamikteknik919@gmail.com'))
+    BEGIN
+        IF @Onaylandi = 0 OR @Durum = 0 OR LOWER(ISNULL(@Rol, N'')) <> N'admin'
+        BEGIN
+            RAISERROR(N'Ana yönetici hesabının onayı, aktifliği veya yönetici yetkisi kaldırılamaz!', 16, 1);
+            RETURN;
+        END
+        SET @Rol = N'Admin';
+        SET @Onaylandi = 1;
+        SET @Durum = 1;
+    END
+
     UPDATE dbo.Musteriler
     SET AdSoyad = LTRIM(RTRIM(@AdSoyad)),
         Eposta = LTRIM(RTRIM(@Eposta)),
@@ -391,6 +403,12 @@ CREATE OR ALTER PROCEDURE dbo.sp_Musteri_OnayDegistir
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF @Onaylandi = 0 AND EXISTS (SELECT 1 FROM dbo.Musteriler WHERE Id = @Id AND (Id = 1 OR LOWER(Eposta) = N'dinamikteknik919@gmail.com'))
+    BEGIN
+        RAISERROR(N'Ana yönetici hesabının onayı hiçbir şekilde kaldırılamaz!', 16, 1);
+        RETURN;
+    END
+
     UPDATE dbo.Musteriler SET Onaylandi = @Onaylandi WHERE Id = @Id;
     SELECT @@ROWCOUNT AS EtkilenenSatir;
 END
@@ -401,6 +419,12 @@ CREATE OR ALTER PROCEDURE dbo.sp_Musteri_Sil
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.Musteriler WHERE Id = @Id AND (Id = 1 OR LOWER(Eposta) = N'dinamikteknik919@gmail.com'))
+    BEGIN
+        RAISERROR(N'Ana yönetici hesabı silinemez!', 16, 1);
+        RETURN;
+    END
+
     DELETE FROM dbo.Musteriler WHERE Id = @Id;
     SELECT @@ROWCOUNT AS EtkilenenSatir;
 END

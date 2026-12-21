@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 160" width="520" height="160" fill="none">
+  <defs>
+    <linearGradient id="dnmkGradBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0050a0" />
+      <stop offset="60%" stop-color="#003580" />
+      <stop offset="100%" stop-color="#002060" />
+    </linearGradient>
+    <linearGradient id="swooshGradBlue" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#00a4e4" stop-opacity="0.2" />
+      <stop offset="25%" stop-color="#00a4e4" />
+      <stop offset="100%" stop-color="#0050a0" />
+    </linearGradient>
+    <linearGradient id="starGradBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e0f2fe" />
+      <stop offset="40%" stop-color="#00a4e4" />
+      <stop offset="100%" stop-color="#004090" />
+    </linearGradient>
+  </defs>
+
+  <!-- Left Side: Slanted DNMK -->
+  <g transform="skewX(-14)">
+    <text x="32" y="112" font-family="'Montserrat', 'Arial Black', Impact, sans-serif" font-size="88" font-weight="900" fill="url(#dnmkGradBlue)" letter-spacing="-2">
+      DNM<tspan fill="#00a4e4">K</tspan>
+    </text>
+  </g>
+
+  <!-- Aerodynamic Swooshes -->
+  <path d="M 12 118 C 65 138, 135 142, 210 116 C 255 101, 285 78, 308 62 C 275 82, 220 108, 160 113 C 95 119, 45 116, 12 118 Z" fill="url(#swooshGradBlue)" />
+  <path d="M 22 130 C 72 150, 142 152, 202 128 C 226 118, 245 106, 260 94 C 240 106, 212 118, 175 125 C 115 136, 62 133, 22 130 Z" fill="#00a4e4" opacity="0.8" />
+
+  <!-- 4-Point Sparkle Star on top of K -->
+  <g transform="translate(305, 24)">
+    <path d="M 0 -22 Q 0 0 -22 0 Q 0 0 0 22 Q 0 0 22 0 Q 0 0 0 -22 Z" fill="url(#starGradBlue)" />
+    <circle cx="0" cy="0" r="3.5" fill="#00a4e4" />
+  </g>
+
+  <!-- Vertical Divider Line -->
+  <line x1="340" y1="36" x2="340" y2="136" stroke="#004090" stroke-width="2.5" stroke-linecap="round" opacity="0.7" />
+
+  <!-- Right Side Product Tags -->
+  <g transform="translate(358, 0)">
+    <text x="0" y="62" font-family="'Montserrat', Arial, sans-serif" font-size="25" font-weight="900" fill="#003580" letter-spacing="1.5">
+      KOMBİ
+    </text>
+    <text x="0" y="94" font-family="'Montserrat', Arial, sans-serif" font-size="25" font-weight="900" fill="#0070c0" letter-spacing="1.5">
+      KLİMA
+    </text>
+    <text x="0" y="122" font-family="'Montserrat', Arial, sans-serif" font-size="16" font-weight="800" fill="#004090" letter-spacing="2">
+      YEDEK PARÇA
+    </text>
+  </g>
+</svg>
+
