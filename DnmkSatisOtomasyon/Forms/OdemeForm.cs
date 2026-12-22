@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
+using System.Text;
 using System.Windows.Forms;
 using DnmkSatisOtomasyon.Data;
 using DnmkSatisOtomasyon.Models;
@@ -22,6 +23,7 @@ namespace DnmkSatisOtomasyon.Forms
         private decimal _indirimliAraToplam;
         private decimal _toplamIndirim;
         private decimal _genelToplam;
+        private bool _formattingCard;
         private readonly List<(int UrunId, int Adet, decimal BirimFiyat)> _items = new List<(int, int, decimal)>();
 
         public bool OrderCompleted { get; private set; }
@@ -144,14 +146,20 @@ namespace DnmkSatisOtomasyon.Forms
             int ky = 10;
             _txtKartSahibi = AddText(_pnlKart, "Kart Üzerindeki İsim", 12, ref ky, 346, _user.AdSoyad.ToUpperInvariant());
             _txtKartNo = AddText(_pnlKart, "Kart Numarası (16 Hane)", 12, ref ky, 346, "4543 6000 1234 5678");
+            _txtKartNo.MaxLength = 19;
+            _txtKartNo.KeyPress += TxtKartNo_KeyPress;
+            _txtKartNo.TextChanged += TxtKartNo_TextChanged;
             _pnlKart.Controls.Add(ThemeHelper.CreateLabel("Ay", 12, ky));
-            _txtAy = new TextBox { Location = new Point(12, ky + 19), Width = 96, Text = "12", BorderStyle = BorderStyle.FixedSingle };
+            _txtAy = new TextBox { Location = new Point(12, ky + 19), Width = 96, Text = "12", MaxLength = 2, BorderStyle = BorderStyle.FixedSingle };
+            _txtAy.KeyPress += DigitsOnly_KeyPress;
             _pnlKart.Controls.Add(_txtAy);
             _pnlKart.Controls.Add(ThemeHelper.CreateLabel("Yıl", 124, ky));
-            _txtYil = new TextBox { Location = new Point(124, ky + 19), Width = 96, Text = "2029", BorderStyle = BorderStyle.FixedSingle };
+            _txtYil = new TextBox { Location = new Point(124, ky + 19), Width = 96, Text = "2029", MaxLength = 4, BorderStyle = BorderStyle.FixedSingle };
+            _txtYil.KeyPress += DigitsOnly_KeyPress;
             _pnlKart.Controls.Add(_txtYil);
             _pnlKart.Controls.Add(ThemeHelper.CreateLabel("CVC", 236, ky));
-            _txtCvc = new TextBox { Location = new Point(236, ky + 19), Width = 122, Text = "456", BorderStyle = BorderStyle.FixedSingle };
+            _txtCvc = new TextBox { Location = new Point(236, ky + 19), Width = 122, Text = "456", MaxLength = 4, BorderStyle = BorderStyle.FixedSingle };
+            _txtCvc.KeyPress += DigitsOnly_KeyPress;
             _pnlKart.Controls.Add(_txtCvc);
             ry += 196;
 
@@ -181,12 +189,99 @@ namespace DnmkSatisOtomasyon.Forms
             return tb;
         }
 
+        private void DigitsOnly_KeyPress(object sender, KeyPressEventArgs e)
+        {
+            if (!char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar))
+            {
+                e.Handled = true;
+            }
+        }
+
+        private void TxtKartNo_KeyPress(object sender, KeyPressEventArgs e)
+        {
+            if (char.IsControl(e.KeyChar)) return;
+            if (!char.IsDigit(e.KeyChar))
+            {
+                e.Handled = true;
+                return;
+            }
+
+            int digitCount = 0;
+            foreach (char c in _txtKartNo.Text)
+            {
+                if (char.IsDigit(c)) digitCount++;
+            }
+
+            int selectedDigits = 0;
+            foreach (char c in _txtKartNo.SelectedText)
+            {
+                if (char.IsDigit(c)) selectedDigits++;
+            }
+
+            if (digitCount - selectedDigits >= 16)
+            {
+                e.Handled = true;
+            }
+        }
+
+        private void TxtKartNo_TextChanged(object sender, EventArgs e)
+        {
+            if (_formattingCard) return;
+            _formattingCard = true;
+            try
+            {
+                string current = _txtKartNo.Text;
+                int selStart = _txtKartNo.SelectionStart;
+
+                int digitsBeforeCaret = 0;
+                for (int i = 0; i < selStart && i < current.Length; i++)
+                {
+                    if (char.IsDigit(current[i])) digitsBeforeCaret++;
+                }
+
+                var digits = new StringBuilder(16);
+                foreach (char c in current)
+                {
+                    if (char.IsDigit(c))
+                    {
+                        digits.Append(c);
+                        if (digits.Length == 16) break;
+                    }
+                }
+
+                var formatted = new StringBuilder(19);
+                for (int i = 0; i < digits.Length; i++)
+                {
+                    if (i > 0 && i % 4 == 0) formatted.Append(' ');
+                    formatted.Append(digits[i]);
+                }
+
+                string result = formatted.ToString();
+                if (result != current)
+                {
+                    _txtKartNo.Text = result;
+                }
+
+                int clampedDigits = Math.Min(digitsBeforeCaret, digits.Length);
+                int newCaret = clampedDigits + (clampedDigits > 0 ? (clampedDigits - 1) / 4 : 0);
+                if (clampedDigits > 0 && clampedDigits % 4 == 0 && newCaret < result.Length && selStart == current.Length)
+                {
+                    newCaret = result.Length;
+                }
+                _txtKartNo.SelectionStart = Math.Min(newCaret, result.Length);
+            }
+            finally
+            {
+                _formattingCard = false;
+            }
+        }
+
         private void BtnOnayla_Click(object sender, EventArgs e)
         {
-            if (!_chkSozlesme.Checked) { MessageBox.Show("Lütfen sözleşmeyi onaylayınız."); return; }
+            if (!_chkSozlesme.Checked) { MessageBox.Show("Lütfen sözleşmeyi onaylayınız.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
             if (string.IsNullOrWhiteSpace(_txtAlici.Text) || string.IsNullOrWhiteSpace(_txtTel.Text) || string.IsNullOrWhiteSpace(_txtAdres.Text))
             {
-                MessageBox.Show("Teslimat bilgileri eksik.");
+                MessageBox.Show("Teslimat bilgileri eksik.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -196,12 +291,48 @@ namespace DnmkSatisOtomasyon.Forms
 
             if (isPos)
             {
-                string rawCard = (_txtKartNo.Text ?? "").Replace(" ", "").Replace("-", "");
-                if (rawCard.Length < 15 || rawCard.Length > 16)
+                if (string.IsNullOrWhiteSpace(_txtKartSahibi.Text))
                 {
-                    MessageBox.Show("Lütfen 16 haneli geçerli bir kart numarası giriniz.", "Ödeme Hatası", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show("Lütfen kart üzerindeki ismi giriniz.", "Ödeme Hatası", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    _txtKartSahibi.Focus();
                     return;
                 }
+
+                var rawSb = new StringBuilder();
+                foreach (char c in _txtKartNo.Text ?? "")
+                {
+                    if (char.IsDigit(c)) rawSb.Append(c);
+                }
+                string rawCard = rawSb.ToString();
+                if (rawCard.Length != 16)
+                {
+                    MessageBox.Show("Lütfen 16 haneli geçerli bir kart numarası giriniz.", "Ödeme Hatası", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    _txtKartNo.Focus();
+                    return;
+                }
+
+                if (!int.TryParse(_txtAy.Text.Trim(), out int ay) || ay < 1 || ay > 12)
+                {
+                    MessageBox.Show("Lütfen geçerli bir son kullanma ayı giriniz (01-12).", "Ödeme Hatası", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    _txtAy.Focus();
+                    return;
+                }
+
+                if (!int.TryParse(_txtYil.Text.Trim(), out int yil) || _txtYil.Text.Trim().Length != 4 || yil < DateTime.Now.Year || yil > DateTime.Now.Year + 20)
+                {
+                    MessageBox.Show("Lütfen geçerli bir son kullanma yılı giriniz.", "Ödeme Hatası", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    _txtYil.Focus();
+                    return;
+                }
+
+                string cvc = (_txtCvc.Text ?? "").Trim();
+                if (cvc.Length < 3 || cvc.Length > 4)
+                {
+                    MessageBox.Show("Lütfen 3 veya 4 haneli CVC güvenlik kodunu giriniz.", "Ödeme Hatası", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    _txtCvc.Focus();
+                    return;
+                }
+
                 maskedCard = rawCard.Substring(0, 4) + " **** **** " + rawCard.Substring(rawCard.Length - 4);
                 if (rawCard.EndsWith("0000"))
                 {

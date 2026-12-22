@@ -145,7 +145,7 @@ BEGIN
     SET KategoriAd = LTRIM(RTRIM(@KategoriAd)),
         Tur = @Tur,
         Aciklama = @Aciklama,
-        ResimYolu = COALESCE(@ResimYolu, ResimYolu),
+        ResimYolu = CASE WHEN @ResimYolu IS NULL THEN ResimYolu ELSE NULLIF(LTRIM(RTRIM(@ResimYolu)), N'') END,
         IskontoOrani = ISNULL(@IskontoOrani, 0)
     WHERE Id = @Id;
     SELECT @@ROWCOUNT AS EtkilenenSatir;
@@ -204,7 +204,7 @@ BEGIN
     SET NOCOUNT ON;
     UPDATE dbo.Markalar
     SET MarkaAdi = LTRIM(RTRIM(@MarkaAdi)),
-        LogoResim = COALESCE(@LogoResim, LogoResim),
+        LogoResim = CASE WHEN @LogoResim IS NULL THEN LogoResim ELSE NULLIF(LTRIM(RTRIM(@LogoResim)), N'') END,
         Sira = ISNULL(@Sira, 0)
     WHERE Id = @Id;
     SELECT @@ROWCOUNT AS EtkilenenSatir;
@@ -1127,5 +1127,135 @@ BEGIN
         (SELECT ISNULL(SUM(NetTutar), 0) FROM dbo.Satislar WHERE OdemeDurumu = N'Ödendi') AS ToplamCiro,
         (SELECT COUNT(*) FROM dbo.Urunler WHERE Durum = 1 AND StokMiktari <= 10)          AS KritikStokSayisi,
         (SELECT COUNT(*) FROM dbo.OneriSikayet WHERE Durum = N'Yeni')                     AS YeniBildirimSayisi;
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.sp_Siparis_DurumGuncelle
+    @Id    INT,
+    @Durum NVARCHAR(50)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE dbo.Siparisler
+    SET Durum = @Durum
+    WHERE Id = @Id;
+    SELECT @@ROWCOUNT AS EtkilenenSatir;
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.sp_Siparis_IadeTalepEt
+    @SiparisId  INT,
+    @MusteriId  INT,
+    @IadeNedeni NVARCHAR(500)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @MevcutDurum NVARCHAR(50);
+    DECLARE @SiparisNo NVARCHAR(50);
+
+    SELECT @MevcutDurum = Durum, @SiparisNo = SiparisNo
+    FROM dbo.Siparisler
+    WHERE Id = @SiparisId AND MusteriId = @MusteriId;
+
+    IF @SiparisNo IS NULL
+    BEGIN
+        RAISERROR(N'Sipariş bulunamadı.', 16, 1);
+        RETURN;
+    END
+
+    IF @MevcutDurum IN (N'İade Talebi', N'İade Onaylandı', N'İptal Edildi')
+    BEGIN
+        RAISERROR(N'Bu sipariş için daha önce iade veya iptal işlemi yapılmış.', 16, 1);
+        RETURN;
+    END
+
+    UPDATE dbo.Siparisler
+    SET Durum = N'İade Talebi'
+    WHERE Id = @SiparisId;
+
+    INSERT INTO dbo.OneriSikayet (MusteriId, AdSoyad, FirmaAdi, Eposta, Telefon, Tur, Baslik, Mesaj, Durum)
+    SELECT m.Id, m.AdSoyad, m.FirmaAdi, m.Eposta, m.Telefon,
+           N'İade Talebi',
+           N'Sipariş İade Talebi: ' + @SiparisNo,
+           ISNULL(NULLIF(LTRIM(RTRIM(@IadeNedeni)), N''), N'Müşteri iade talebi oluşturdu.'),
+           N'Yeni'
+    FROM dbo.Musteriler m
+    WHERE m.Id = @MusteriId;
+
+    SELECT 1 AS Basarili;
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.sp_Siparis_IadeOnayla
+    @SiparisId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @MevcutDurum NVARCHAR(50);
+    SELECT @MevcutDurum = Durum FROM dbo.Siparisler WHERE Id = @SiparisId;
+
+    IF @MevcutDurum IS NULL
+    BEGIN
+        RAISERROR(N'Sipariş bulunamadı.', 16, 1);
+        RETURN;
+    END
+
+    IF @MevcutDurum IN (N'İade Onaylandı', N'İptal Edildi')
+    BEGIN
+        RAISERROR(N'Bu siparişin iadesi veya iptali zaten tamamlanmış.', 16, 1);
+        RETURN;
+    END
+
+    UPDATE u
+    SET u.StokMiktari = u.StokMiktari + d.ToplamAdet
+    FROM dbo.Urunler u
+    INNER JOIN (
+        SELECT UrunId, SUM(Adet) AS ToplamAdet
+        FROM dbo.SiparisDetay
+        WHERE SiparisId = @SiparisId
+        GROUP BY UrunId
+    ) d ON d.UrunId = u.Id;
+
+    UPDATE dbo.Satislar
+    SET OdemeDurumu = N'İade'
+    WHERE SiparisId = @SiparisId;
+
+    UPDATE dbo.Siparisler
+    SET Durum = N'İade Onaylandı'
+    WHERE Id = @SiparisId;
+
+    SELECT 1 AS Basarili;
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.sp_Kullanici_HesapDondur
+    @Id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.Musteriler WHERE Id = @Id AND (Id = 1 OR LOWER(Eposta) = N'dinamikteknik919@gmail.com'))
+    BEGIN
+        RAISERROR(N'Ana yönetici hesabı dondurulamaz veya silinemez!', 16, 1);
+        RETURN;
+    END
+
+    UPDATE dbo.Musteriler
+    SET Durum = 0
+    WHERE Id = @Id;
+
+    SELECT @@ROWCOUNT AS EtkilenenSatir;
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.sp_Kullanici_HesapGeriGetir
+    @Id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE dbo.Musteriler
+    SET Durum = 1
+    WHERE Id = @Id;
+
+    SELECT @@ROWCOUNT AS EtkilenenSatir;
 END
 GO

@@ -14,6 +14,13 @@ namespace DnmkSatisOtomasyon.Services
         {
             get
             {
+                string asmDir = Path.GetDirectoryName(typeof(ImageHelper).Assembly.Location);
+                if (!string.IsNullOrEmpty(asmDir))
+                {
+                    string asmAssets = Path.Combine(asmDir, "Assets");
+                    if (Directory.Exists(asmAssets)) return asmAssets;
+                }
+
                 string baseDir = AppDomain.CurrentDomain.BaseDirectory;
                 string direct = Path.Combine(baseDir, "Assets");
                 if (Directory.Exists(direct)) return direct;
@@ -21,7 +28,8 @@ namespace DnmkSatisOtomasyon.Services
                 string devPath = Path.GetFullPath(Path.Combine(baseDir, @"..\..\..\Assets"));
                 if (Directory.Exists(devPath)) return devPath;
 
-                Directory.CreateDirectory(direct);
+                try { Directory.CreateDirectory(direct); }
+                catch { }
                 return direct;
             }
         }

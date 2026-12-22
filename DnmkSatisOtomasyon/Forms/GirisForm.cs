@@ -331,9 +331,18 @@ namespace DnmkSatisOtomasyon.Forms
 
                 if (!durum)
                 {
-                    LogAttempt(userId, email, adSoyad, false, "Pasif hesap");
-                    _lblMesaj.Text = "Bu hesap pasif durumdadır. Yönetici ile iletişime geçiniz.";
-                    return;
+                    if (MessageBox.Show("Bu hesap daha önce dondurulmuş / silinmiş durumdadır.\n\nHesabınızı şimdi geri yükleyip tekrar aktif etmek ister misiniz?", "Hesabı Geri Getir", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                    {
+                        DbHelper.ExecuteStoredProcedureScalar("sp_Kullanici_HesapGeriGetir", DbHelper.Param("@Id", userId));
+                        durum = true;
+                        MessageBox.Show("Hesabınız başarıyla geri getirildi ve tekrar aktif edildi!", "Hoş Geldiniz", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                    else
+                    {
+                        LogAttempt(userId, email, adSoyad, false, "Pasif hesap");
+                        _lblMesaj.Text = "Bu hesap pasif durumdadır. Giriş yapmak için hesabınızı geri getirebilirsiniz.";
+                        return;
+                    }
                 }
 
                 bool isAdmin = rol.Equals("Admin", StringComparison.OrdinalIgnoreCase);

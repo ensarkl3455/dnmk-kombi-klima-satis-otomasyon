@@ -247,7 +247,8 @@ BEGIN
 
     UPDATE sp
     SET sp.Durum = CASE
-        WHEN i.OdemeDurumu IN (N'İptal', N'İade') THEN N'İptal Edildi'
+        WHEN i.OdemeDurumu = N'İade' THEN N'İade Onaylandı'
+        WHEN i.OdemeDurumu = N'İptal' THEN N'İptal Edildi'
         WHEN i.OdemeDurumu = N'Ödendi' THEN N'Teslim Edildi'
         ELSE sp.Durum
     END
