@@ -1,4 +1,5 @@
 using System;
+using System.Data.SqlClient;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
@@ -330,6 +331,47 @@ namespace DnmkSatisOtomasyon.UI
                 Location = new Point(24, 44)
             });
             return pnl;
+        }
+
+        public static int SafeInt(object value, int fallback = 0)
+        {
+            if (value == null || value == DBNull.Value) return fallback;
+            try { return Convert.ToInt32(value); }
+            catch { return fallback; }
+        }
+
+        public static decimal SafeDecimal(object value, decimal fallback = 0)
+        {
+            if (value == null || value == DBNull.Value) return fallback;
+            try { return Convert.ToDecimal(value); }
+            catch { return fallback; }
+        }
+
+        public static bool SafeBool(object value, bool fallback = false)
+        {
+            if (value == null || value == DBNull.Value) return fallback;
+            try { return Convert.ToBoolean(value); }
+            catch { return fallback; }
+        }
+
+        public static void SetNumericSafe(NumericUpDown control, object value, decimal fallback = 0)
+        {
+            decimal val = SafeDecimal(value, fallback);
+            if (val < control.Minimum) val = control.Minimum;
+            if (val > control.Maximum) val = control.Maximum;
+            control.Value = val;
+        }
+
+        public static string FormatDbError(Exception ex, string duplicateMessage = null, string fkDeleteMessage = null)
+        {
+            if (ex is SqlException sqlEx)
+            {
+                if (sqlEx.Number == 2627 || sqlEx.Number == 2601)
+                    return !string.IsNullOrWhiteSpace(duplicateMessage) ? duplicateMessage : "Bu kayýt sistemde zaten mevcut.";
+                if (sqlEx.Number == 547)
+                    return !string.IsNullOrWhiteSpace(fkDeleteMessage) ? fkDeleteMessage : "Bu kayýt baþka kayýtlarla iliþkili olduðu için iþlem tamamlanamadý.";
+            }
+            return ex != null ? ex.Message : "Beklenmeyen bir hata oluþtu.";
         }
     }
 }
