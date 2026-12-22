@@ -113,4 +113,3 @@ erDiagram
 |---|---|---|
 | **Yönetici (Admin)** | `dinamikteknik919@gmail.com` | `Admin123!` |
 | **Müşteri / Bayi** | `musteri@yeticaret.com` | `Musteri123!` |
-| **Test Bayi** | `demo@yeticaret.com` | `Demo123!` |

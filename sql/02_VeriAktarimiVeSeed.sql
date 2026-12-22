@@ -68,16 +68,17 @@ BEGIN
         ISNULL(u.Tarih, GETDATE())
     FROM eticaretsql.dbo.Kullanicilar u
     WHERE u.Eposta IS NOT NULL
+      AND LOWER(LTRIM(RTRIM(u.Eposta))) IN (N'dinamikteknik919@gmail.com', N'musteri@yeticaret.com')
       AND NOT EXISTS (SELECT 1 FROM dbo.Musteriler tm WHERE tm.Eposta = LTRIM(RTRIM(u.Eposta)));
 END
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Musteriler WHERE Eposta = 'servis@bursaiklim.com')
-    INSERT INTO dbo.Musteriler (AdSoyad, Eposta, Sifre, Rol, Telefon, Adres, FirmaAdi, VergiDairesi, VergiNo, FirmaTuru, IskontoOrani, Onaylandi)
-    VALUES (N'Kemal Özkan', 'servis@bursaiklim.com', N'Musteri123!', N'Musteri', '05334445566', N'Nilüfer OSB Bursa', N'Bursa İklim Kombi Servisi', N'Nilüfer V.D.', '7412589630', N'Yetkili Servis', 10, 1);
+IF NOT EXISTS (SELECT 1 FROM dbo.Musteriler WHERE LOWER(Eposta) = N'dinamikteknik919@gmail.com')
+    INSERT INTO dbo.Musteriler (AdSoyad, Eposta, Sifre, Rol, Telefon, Adres, FirmaAdi, IskontoOrani, Onaylandi)
+    VALUES (N'Sistem Yöneticisi', 'dinamikteknik919@gmail.com', N'Admin123!', N'Admin', '05346791334', N'Akevler Mah. Esenyurt / İstanbul', N'DNMK Kombi & Klima Teknik Ltd.', 0, 1);
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Musteriler WHERE Eposta = 'teknik@ankarakombi.com')
+IF NOT EXISTS (SELECT 1 FROM dbo.Musteriler WHERE LOWER(Eposta) = N'musteri@yeticaret.com')
     INSERT INTO dbo.Musteriler (AdSoyad, Eposta, Sifre, Rol, Telefon, Adres, FirmaAdi, VergiDairesi, VergiNo, FirmaTuru, IskontoOrani, Onaylandi)
-    VALUES (N'Zeynep Arslan', 'teknik@ankarakombi.com', N'Musteri123!', N'Musteri', '05327778899', N'Çankaya / Ankara', N'Ankara Teknik Isı Ltd.', N'Çankaya V.D.', '8523697410', N'Özel Servis', 5, 1);
+    VALUES (N'Ahmet Yılmaz', 'musteri@yeticaret.com', N'Musteri123!', N'Musteri', '05329998877', N'Atatürk Cad. No:45 Kadıköy / İstanbul', N'Örnek İklimlendirme Servisi', N'Kadıköy V.D.', '8920154821', N'Yetkili Servis', 0, 1);
 GO
 
 DECLARE @VarsayilanKategoriId INT = (SELECT TOP 1 Id FROM dbo.Kategoriler ORDER BY Id);

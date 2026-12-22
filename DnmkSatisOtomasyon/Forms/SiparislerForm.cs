@@ -74,15 +74,15 @@ namespace DnmkSatisOtomasyon.Forms
             btnDurumKaydet.Click += BtnDurumGuncelle_Click;
             rightCard.Controls.Add(btnDurumKaydet); y += 48;
 
-            _btnIadeOnayla = ThemeHelper.CreateButton("İadeyi Onayla (Stok İade)", ThemeHelper.Success, ThemeHelper.SuccessDark, 160, 38, 9);
+            _btnIadeOnayla = ThemeHelper.CreateButton("İadeyi Onayla", ThemeHelper.Success, ThemeHelper.SuccessDark, 160, 40, 9);
             _btnIadeOnayla.Location = new Point(16, y);
             _btnIadeOnayla.Click += BtnIadeOnayla_Click;
             rightCard.Controls.Add(_btnIadeOnayla);
 
-            _btnIadeReddet = ThemeHelper.CreateButton("İadeyi Reddet", ThemeHelper.Danger, ThemeHelper.DangerDark, 158, 38, 9);
+            _btnIadeReddet = ThemeHelper.CreateButton("İadeyi Reddet", ThemeHelper.Danger, ThemeHelper.DangerDark, 158, 40, 9);
             _btnIadeReddet.Location = new Point(184, y);
             _btnIadeReddet.Click += BtnIadeReddet_Click;
-            rightCard.Controls.Add(_btnIadeReddet); y += 52;
+            rightCard.Controls.Add(_btnIadeReddet); y += 54;
 
             rightCard.Controls.Add(new Panel { Location = new Point(16, y), Size = new Size(326, 1), BackColor = ThemeHelper.BorderLight });
             y += 12;

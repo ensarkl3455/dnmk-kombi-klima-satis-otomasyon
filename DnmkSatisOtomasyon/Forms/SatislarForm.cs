@@ -86,13 +86,23 @@ namespace DnmkSatisOtomasyon.Forms
             btnGuncelle.Location = new Point(180, y); btnGuncelle.Click += BtnGuncelle_Click;
             formCard.Controls.Add(btnGuncelle); y += 48;
 
-            var btnSil = ThemeHelper.CreateButton("Sil", ThemeHelper.Danger, ThemeHelper.DangerDark, 154, 40, 9);
-            btnSil.Location = new Point(16, y); btnSil.Click += BtnSil_Click;
-            formCard.Controls.Add(btnSil);
+            var btnIptal = ThemeHelper.CreateButton("Faturayı İptal Et", ThemeHelper.Danger, ThemeHelper.DangerDark, 154, 40, 9);
+            btnIptal.Location = new Point(16, y); btnIptal.Click += BtnFaturaIptal_Click;
+            formCard.Controls.Add(btnIptal);
 
             var btnYeni = ThemeHelper.CreateButton("Yeni Fatura No", ThemeHelper.Slate, ThemeHelper.SlateDark, 154, 40, 9);
             btnYeni.Location = new Point(180, y); btnYeni.Click += (s, e) => { _txtId.Clear(); _txtFaturaNo.Text = "FTR-2026-" + DateTime.Now.ToString("HHmmss"); };
-            formCard.Controls.Add(btnYeni);
+            formCard.Controls.Add(btnYeni); y += 50;
+
+            formCard.Controls.Add(new Label
+            {
+                Text = "Not: Mali kayıt bütünlüğü gereği kesilmiş faturalar silinmez; iptal veya iade durumuna alınır.",
+                UseMnemonic = false,
+                Font = new Font("Segoe UI", 8F),
+                ForeColor = ThemeHelper.TextMuted,
+                Location = new Point(16, y),
+                Size = new Size(318, 34)
+            });
 
             var gridWrap = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 12, 14, 0) };
             _dgv = new DataGridView { Dock = DockStyle.Fill };
@@ -200,20 +210,24 @@ namespace DnmkSatisOtomasyon.Forms
             catch (Exception ex) { MessageBox.Show("Hata: " + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error); }
         }
 
-        private void BtnSil_Click(object sender, EventArgs e)
+        private void BtnFaturaIptal_Click(object sender, EventArgs e)
         {
             if (!int.TryParse(_txtId.Text, out int id))
             {
-                MessageBox.Show("Lütfen silmek için bir satış kaydı seçiniz.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Lütfen iptal etmek için bir satış faturası seçiniz.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            if (MessageBox.Show("Satış kaydını silmek istiyor musunuz?", "Onay", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            if (MessageBox.Show("Seçili satış faturasını 'İptal' durumuna almak istiyor musunuz?\n(Fatura kaydı arşivde korunur, fiziksel olarak silinmez.)", "Fatura İptal Onayı", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             try
             {
-                DbHelper.ExecuteStoredProcedureScalar("sp_Satis_Sil", DbHelper.Param("@Id", id));
-                _txtId.Clear();
+                DbHelper.ExecuteStoredProcedureScalar("sp_Satis_Guncelle",
+                    DbHelper.Param("@Id", id),
+                    DbHelper.Param("@SatisTutari", _numTutar.Value),
+                    DbHelper.Param("@IndirimTutari", _numIndirim.Value),
+                    DbHelper.Param("@OdemeTuru", _cmbOdemeTuru.SelectedItem?.ToString() ?? "Sanal POS"),
+                    DbHelper.Param("@OdemeDurumu", "İptal"));
                 LoadData();
-                MessageBox.Show("Satış kaydı silindi.", "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Satış faturası 'İptal' durumuna alındı ve kayıt arşivde korundu.", "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex) { MessageBox.Show("Hata: " + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error); }
         }
